@@ -4,11 +4,13 @@ import {
   BookOpen,
   Check,
   Copy,
+  Download,
   History,
   Loader2,
   Printer,
 } from 'lucide-react';
 import type { StudyNotes } from '../types';
+import { downloadTextFile } from '../utils/storage';
 
 interface NotesGeneratorViewProps {
   notes: StudyNotes[];
@@ -126,37 +128,48 @@ export const NotesGeneratorView: React.FC<NotesGeneratorViewProps> = ({
     }
   };
 
-  const handleCopyNotes = async () => {
-    if (!activeNote) return;
+  const formatNotesText = (note: StudyNotes): string => {
     const lines: string[] = [
-      `${activeNote.title}`,
-      `${activeNote.classLevel} · ${activeNote.subject} · ${activeNote.chapter}`,
+      `${note.title}`,
+      `${note.classLevel} · ${note.subject} · ${note.chapter}`,
       '',
       'CHAPTER SUMMARY',
-      activeNote.chapterSummary,
+      note.chapterSummary,
       '',
       'IMPORTANT DEFINITIONS',
-      ...activeNote.importantDefinitions.map(
+      ...note.importantDefinitions.map(
         (d) => `- ${d.term}: ${d.definition} (Example: ${d.example})`
       ),
       '',
       'STRUCTURED REVISION NOTES',
-      ...activeNote.structuredNotes.flatMap((sec) => [
+      ...note.structuredNotes.flatMap((sec) => [
         `\n${sec.heading}`,
         sec.summary,
         ...sec.bulletPoints.map((b) => `  • ${b}`),
       ]),
       '',
       'QUICK REVISION TIPS',
-      ...activeNote.quickRevisionPoints.map((tip) => `- ${tip}`),
+      ...note.quickRevisionPoints.map((tip) => `- ${tip}`),
     ];
+    return lines.join('\n');
+  };
 
+  const handleCopyNotes = async () => {
+    if (!activeNote) return;
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(formatNotesText(activeNote));
       setCopied(true);
     } catch {
       // Ignore clipboard failures
     }
+  };
+
+  const handleDownloadNotes = () => {
+    if (!activeNote) return;
+    downloadTextFile(
+      `notes-${activeNote.subject}-${activeNote.chapter}`,
+      formatNotesText(activeNote)
+    );
   };
 
   return (
@@ -381,7 +394,7 @@ export const NotesGeneratorView: React.FC<NotesGeneratorViewProps> = ({
                   </h2>
                 </div>
 
-                <div className="no-print flex items-center gap-2 shrink-0">
+                <div className="no-print flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={handleCopyNotes}
@@ -398,6 +411,14 @@ export const NotesGeneratorView: React.FC<NotesGeneratorViewProps> = ({
                         <span>Copy</span>
                       </>
                     )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadNotes}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download</span>
                   </button>
                   <button
                     type="button"

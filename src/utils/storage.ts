@@ -169,3 +169,20 @@ export function formatRelativeTime(isoDate: string): string {
     day: 'numeric',
   });
 }
+
+export function downloadTextFile(filename: string, content: string): void {
+  const safeName = filename
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${safeName || 'studybuddy-export'}.txt`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+

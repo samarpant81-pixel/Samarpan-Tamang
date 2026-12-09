@@ -3,6 +3,7 @@ import {
   AlertCircle,
   Check,
   Copy,
+  Download,
   History,
   ImagePlus,
   Loader2,
@@ -11,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import type { HomeworkSolution, SubjectName } from '../types';
+import { downloadTextFile } from '../utils/storage';
 
 interface HomeworkSolverViewProps {
   solutions: HomeworkSolution[];
@@ -191,28 +193,38 @@ export const HomeworkSolverView: React.FC<HomeworkSolverViewProps> = ({
     }
   };
 
-  const handleCopySolution = async () => {
-    if (!activeSolution) return;
-    const text = [
-      `Subject: ${activeSolution.detectedSubject}`,
-      `Problem: ${activeSolution.problemRestated}`,
-      `Key Concept: ${activeSolution.keyConcept}`,
+  const formatSolutionText = (sol: HomeworkSolution): string =>
+    [
+      `STUDYBUDDY AI — HOMEWORK SOLUTION`,
+      `Subject: ${sol.detectedSubject}`,
+      `Problem: ${sol.problemRestated}`,
+      `Key Concept: ${sol.keyConcept}`,
       '',
-      ...activeSolution.steps.map(
+      ...sol.steps.map(
         (step) =>
           `Step ${step.stepNumber}: ${step.title}\n${step.explanation}\nWork: ${step.workOrExample}`
       ),
       '',
-      `Final Answer: ${activeSolution.finalAnswer}`,
-      `In Simple Words: ${activeSolution.simpleSummary}`,
+      `Final Answer: ${sol.finalAnswer}`,
+      `In Simple Words: ${sol.simpleSummary}`,
     ].join('\n');
 
+  const handleCopySolution = async () => {
+    if (!activeSolution) return;
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(formatSolutionText(activeSolution));
       setCopied(true);
     } catch {
       // Ignore clipboard permission restrictions
     }
+  };
+
+  const handleDownloadSolution = () => {
+    if (!activeSolution) return;
+    downloadTextFile(
+      `homework-${activeSolution.subject}-${activeSolution.keyConcept}`,
+      formatSolutionText(activeSolution)
+    );
   };
 
   return (
@@ -476,23 +488,33 @@ export const HomeworkSolverView: React.FC<HomeworkSolverViewProps> = ({
                     {activeSolution.problemRestated}
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopySolution}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5 text-emerald-600" />
-                      <span>Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Copy</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopySolution}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    {copied ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadSolution}
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Download</span>
+                  </button>
+                </div>
               </div>
 
               {/* Steps */}
